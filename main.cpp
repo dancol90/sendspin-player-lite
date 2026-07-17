@@ -1,22 +1,14 @@
 #include "sendspin/client.h"
-#include "sendspin/controller_role.h"
-#include "sendspin/metadata_role.h"
-#include "sendspin/player_role.h"
 
-#include <getopt.h>
 #include "mdns_cpp/logger.hpp"
 #include "mdns_cpp/mdns.hpp"
 
+#include "player_handler.h"
 #include "alsa_sink.h"
 
-#include <atomic>
 #include <chrono>
 #include <csignal>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <string>
-#include <thread>
 
 using namespace sendspin;
 using namespace std::literals;
@@ -31,69 +23,8 @@ static void signal_handler(int /*sig*/)
     running.store(false);
 }
 
-
-struct PlayerHandler : PlayerRoleListener, 
-                       MetadataRoleListener,
-                       SendspinClientListener,
-                       SendspinNetworkProvider
+int main(int argc, char* argv[])
 {
-    AlsaAudioSink& sink;
-    PlayerRole& player;
-
-    PlayerHandler(AlsaAudioSink& s, PlayerRole& p) : sink(s), player(p) {}
-
-    size_t on_audio_write(uint8_t* data, size_t length, uint32_t timeout_ms) override
-    {
-        size_t frames;
-        int64_t timestamp;
-
-        auto bytes_written = sink.write(data, length, timeout_ms, frames, timestamp);
-        player.notify_audio_played(frames, timestamp);
-        return bytes_written;
-    }
-
-    void on_stream_start() override 
-    {
-        std::cerr << ">>> Stream started" << std::endl;
-
-        auto& params = player.get_current_stream_params();
-        if (params.is_complete()) 
-            sink.configure("default", "default", *params.sample_rate, *params.channels, *params.bit_depth);
-        else
-            fprintf(stderr, ">>> Stream params not yet available\n");
-    }
-
-    void on_stream_end() override 
-    {
-        fprintf(stderr, ">>> Stream ended\n");
-    }
-
-    void on_volume_changed(uint8_t vol) override 
-    { 
-        sink.set_volume(vol); 
-    }
-    
-    void on_mute_changed(bool muted) override
-    {
-        sink.set_muted(muted); 
-    }
-
-    void on_metadata(const ServerMetadataStateObject& md) override 
-    {
-        if (md.title.has_value())
-            fprintf(stderr, ">>> Metadata: %s - %s\n", md.artist.value_or("Unknown").c_str(), md.title->c_str());
-    }
-
-    void on_time_sync_updated(float error) override 
-    {
-        if (SendspinClient::get_log_level() >= LogLevel::DEBUG)
-            fprintf(stderr, ">>> Time sync error: %.1f us\n", error);
-    }
-
-    bool is_network_ready() override { return true; }
-};
-
-int main(int argc, char* argv[]) {
     // Set up signal handler for clean shutdown
     std::signal(SIGINT, signal_handler);
     std::signal(SIGTERM, signal_handler);

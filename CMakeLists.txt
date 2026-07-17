@@ -31,6 +31,9 @@ find_package(ALSA REQUIRED)
 add_executable(sendspin-player-lite 
     main.cpp
     alsa_sink.h
+    alsa_sink.cpp
+    player_handler.cpp
+    player_handler.h
 )
 
 target_compile_features(sendspin-player-lite PRIVATE cxx_std_20)
