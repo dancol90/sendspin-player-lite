@@ -1,7 +1,7 @@
 #include "sendspin/client.h"
-
 #include "mdns_cpp/logger.hpp"
 #include "mdns_cpp/mdns.hpp"
+#include "CLI/CLI.hpp"
 
 #include "player_handler.h"
 #include "alsa_sink.h"
@@ -32,11 +32,26 @@ int main(int argc, char* argv[])
 
     // Parse command line options
     LogLevel log_level = LogLevel::INFO;
-    std::string connect_url;
-    std::string friendly_name;
+    std::string friendly_name = "Sendspin Player Lite";
     uint16_t server_port = DEFAULT_SENDSPIN_PORT;
+    std::string output_device = "default";
+    std::string mixer_control = "";
 
-    friendly_name = (argc > 1) ? argv[1] : "Sendsping Player Lite";
+    CLI::App app{"Lightweight Sendspin Player"};
+
+    app.add_option("-n,--name", friendly_name, "Player friendly name")
+        ->default_val(friendly_name);
+
+    app.add_option("-p,--port", server_port, "Port to open for receiving connections from MA")
+        ->default_val(DEFAULT_SENDSPIN_PORT);
+
+    app.add_option("-d,--device", output_device, "ALSA output device name")
+        ->default_val(output_device);
+
+    app.add_option("-m,--mixer", mixer_control, "ALSA mixer element name for volume control")
+        ->default_val(mixer_control);
+
+    CLI11_PARSE(app, argc, argv);
 
     // Configure logging
     SendspinClient::set_log_level(log_level);
@@ -67,7 +82,7 @@ int main(int argc, char* argv[])
     auto& metadata = client.add_metadata();
 
     // Create audio output
-    AlsaAudioSink audio_sink("hw:0,0", "Digital");
+    AlsaAudioSink audio_sink(output_device, mixer_control);
 
     if (!audio_sink.open())
     {

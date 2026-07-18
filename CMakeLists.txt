@@ -23,6 +23,16 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(sendspin-cpp)
 
+# ---------------------------------------------------------------
+
+FetchContent_Declare(
+   cli11
+   GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
+   GIT_TAG        v2.6.2
+   GIT_SHALLOW    TRUE
+)
+
+FetchContent_MakeAvailable(cli11)
 
 # ---------------------------------------------------------------
 
@@ -34,7 +44,7 @@ add_executable(sendspin-player-lite
     alsa_sink.cpp
     player_handler.cpp
     player_handler.h
-        log.h
+    log.h
 )
 
 target_compile_features(sendspin-player-lite PRIVATE cxx_std_20)
@@ -42,4 +52,5 @@ target_link_libraries(sendspin-player-lite PRIVATE
     sendspin
     ALSA::ALSA
     mdns_cpp::mdns_cpp
+    CLI11::CLI11
 )
