@@ -3,7 +3,9 @@
 
 namespace sendspin
 {
-    AlsaAudioSink::AlsaAudioSink():
+    AlsaAudioSink::AlsaAudioSink(std::string device_name, std::string control_name):
+        m_device_name(device_name),
+        m_control_name(control_name),
         m_pcm(nullptr),
         m_mixer(nullptr),
         m_elem(nullptr),
@@ -20,19 +22,40 @@ namespace sendspin
         stop();
     }
 
-    bool AlsaAudioSink::configure(std::string device_name, std::string control_name, uint32_t sample_rate, uint8_t channels, uint8_t bits_per_sample)
+    bool AlsaAudioSink::open()
     {
-        int err = 0;
-
         // Open the PCM device in playback mode
         // -------------------------------------
 
-        err = snd_pcm_open(&m_pcm, device_name.c_str(), SND_PCM_STREAM_PLAYBACK, 0);
+        int err = snd_pcm_open(&m_pcm, m_device_name.c_str(), SND_PCM_STREAM_PLAYBACK, 0);
         if (err < 0)
         {
-            log_error("Can't open {}, error: {}", device_name, snd_strerror(err));
+            log_error("Can't open {}, error: {}", m_device_name, snd_strerror(err));
             return false;
         }
+
+        // Init mixer
+        // -------------------------------------
+
+        if (!configure_mixer(m_control_name))
+            log_error("Can't init device mixer. Disabling volume control.");
+
+        return true;
+    }
+
+    bool AlsaAudioSink::configure(uint32_t sample_rate, uint8_t channels, uint8_t bits_per_sample)
+    {
+        if (m_pcm && m_sample_rate == sample_rate && m_channels == channels && m_bit_depth == bits_per_sample)
+        {
+            log_print("Stream parameters unchanged, no need to reconfigure");
+            snd_pcm_prepare(m_pcm);
+            return true;
+        }
+
+        log_print("Configuring ALSA device {} rate={}, channels={}, bit_depth={}",
+            m_device_name, sample_rate, channels, bits_per_sample);
+
+        int err = 0;
 
         m_bytes_per_frame = channels * (bits_per_sample / 8);
         m_frame_duration_us = 1e6 / sample_rate;
@@ -68,20 +91,16 @@ namespace sendspin
             return false;
         }
 
-        // Init mixer
-        // -------------------------------------
-
-        if (!configure_mixer(control_name))
-        {
-            log_error("Can't init device mixer. Disabling volume control.");
-            return false;
-        }
-
         log_print("Configured audio device");
+
+        m_sample_rate = sample_rate;
+        m_channels = channels;
+        m_bit_depth = bits_per_sample;
+
         return true;
     }
 
-    size_t AlsaAudioSink::write(uint8_t *data, size_t length, uint32_t timeout_ms, size_t &frames_written, int64_t &finish_timestamp)
+    size_t AlsaAudioSink::write(uint8_t *data, size_t length, uint32_t timeout_ms, size_t &frames_written, int64_t &finish_timestamp) const
     {
         if (!m_pcm)
             return 0;
@@ -156,13 +175,10 @@ namespace sendspin
         }
     }
 
-    void AlsaAudioSink::set_volume(uint8_t volume)
+    void AlsaAudioSink::set_volume(uint8_t volume) const
     {
         if (!m_elem)
-        {
-            log_error("Mixer not configured yet");
             return;
-        }
 
         int err = 0;
 
@@ -185,7 +201,7 @@ namespace sendspin
             log_error("Failed setting volume: {} [volume: {}] [use dB: {}]", snd_strerror(err), volume, m_has_db);
     }
 
-    void AlsaAudioSink::set_muted(bool muted)
+    void AlsaAudioSink::set_muted(bool muted) const
     {
         if (!m_elem)
             return;
@@ -203,8 +219,8 @@ namespace sendspin
 
         if (card_name.empty())
         {
-            log_error("Can't retrieve associated hardware card.");
-            return false;
+            log_error("Can't retrieve associated hardware card, trying with {}", m_device_name);
+            card_name = m_device_name;
         }
 
         err = snd_mixer_open(&m_mixer, 0);

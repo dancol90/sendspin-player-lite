@@ -15,29 +15,39 @@ namespace sendspin
 class AlsaAudioSink
 {
 public:
-    AlsaAudioSink();
+    AlsaAudioSink(std::string device_name, std::string control_name);
 
     ~AlsaAudioSink();
 
+    bool open();
+    bool opened() const { return m_pcm != nullptr; }
+
     /// @brief Configure audio format and (re)open the PortAudio stream.
-    bool configure(std::string device_name, std::string control_name, uint32_t sample_rate, uint8_t channels, uint8_t bits_per_sample);
+    bool configure(uint32_t sample_rate, uint8_t channels, uint8_t bits_per_sample);
 
     /// @brief Writes decoded PCM audio data into the ring buffer.
-    size_t write(uint8_t* data, size_t length, uint32_t timeout_ms, size_t& frames_written, int64_t& finish_timestamp);
+    size_t write(uint8_t* data, size_t length, uint32_t timeout_ms, size_t& frames_written, int64_t& finish_timestamp) const;
 
     /// @brief Stop playback and clear the ring buffer.
     void stop();
 
     /// @brief Set the playback volume (0-100, where 100 = full scale).
-    void set_volume(uint8_t volume);
+    void set_volume(uint8_t volume) const;
 
     /// @brief Set the mute state. When muted, output is silenced regardless of volume.
-    void set_muted(bool muted);
+    void set_muted(bool muted) const;
 
 private:
     bool configure_mixer(const std::string & control_name);
 
     std::string get_card_name() const;
+
+    std::string m_device_name;
+    std::string m_control_name;
+
+    uint32_t m_sample_rate;
+    uint8_t m_channels;
+    uint8_t m_bit_depth;
 
     snd_pcm_t* m_pcm;
 

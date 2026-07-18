@@ -5,6 +5,7 @@
 
 #include "player_handler.h"
 #include "alsa_sink.h"
+#include "log.h"
 
 #include <chrono>
 #include <csignal>
@@ -66,7 +67,13 @@ int main(int argc, char* argv[])
     auto& metadata = client.add_metadata();
 
     // Create audio output
-    AlsaAudioSink audio_sink;
+    AlsaAudioSink audio_sink("hw:0,0", "Digital");
+
+    if (!audio_sink.open())
+    {
+        log_error("Fatal: can't open ALSA device");
+        return 1;
+    }
 
     // Setup player handler
     PlayerHandler player_handler(audio_sink, player);
@@ -77,11 +84,11 @@ int main(int argc, char* argv[])
     client.set_network_provider(&player_handler);
 
     // Start the server
-    fprintf(stderr, "Starting Sendspin basic client on port %u...\n", server_port);
+    log_print("Starting Sendspin basic client on port {}...", server_port);
 
     if (!client.start_server()) 
     {
-        fprintf(stderr, "Failed to start server\n");
+        log_error("Failed to start server");
         return 1;
     }
 
@@ -114,7 +121,8 @@ int main(int argc, char* argv[])
         std::this_thread::sleep_for(10ms);
     }
 
-    fprintf(stderr, "\nShutting down...\n");
+    log_print("Shutting down...");
+
     mdns.stopService();
     client.disconnect(SendspinGoodbyeReason::SHUTDOWN);
 

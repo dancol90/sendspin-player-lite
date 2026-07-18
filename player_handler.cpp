@@ -21,7 +21,7 @@ namespace sendspin
 
         auto& params = m_player.get_current_stream_params();
         if (params.is_complete())
-            m_sink.configure("hw:0,0", "Digital", *params.sample_rate, *params.channels, *params.bit_depth);
+            m_sink.configure(*params.sample_rate, *params.channels, *params.bit_depth);
         else
             log_error(">>> Stream params not yet available");
     }
