@@ -168,7 +168,11 @@ namespace sendspin
 
         if (m_has_db)
         {
-            long dbValue = m_vol_db_min + static_cast<long>((m_vol_db_max - m_vol_db_min) * (volume / 100.0));
+            // Use the same scale as alsamixer
+            double min_norm = pow(10.0, (m_vol_db_min - m_vol_db_max) / 6000.0);
+            double vol = (volume / 100.0) * (1.0 - min_norm) + min_norm;
+            double dbValue = static_cast<long>(6000.0 * log10(vol)) + m_vol_db_max;
+
             err = snd_mixer_selem_set_playback_dB_all(m_elem, dbValue, 0);
         }
         else
