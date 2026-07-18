@@ -68,16 +68,6 @@ namespace sendspin
             return false;
         }
 
-        if (snd_pcm_state(m_pcm) == SND_PCM_STATE_PREPARED)
-        {
-            err = snd_pcm_start(m_pcm);
-            if (err < 0)
-            {
-                error("Failed to start PCM: {}", snd_strerror(err));
-                return false;
-            }
-        }
-
         // Init mixer
         // -------------------------------------
 
