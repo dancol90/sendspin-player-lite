@@ -34,10 +34,14 @@ namespace sendspin
             return false;
         }
 
+        log_print("Successfully opened ALSA device {}", m_device_name);
+
         // Init mixer
         // -------------------------------------
 
-        if (!configure_mixer(m_control_name))
+        if (configure_mixer(m_control_name))
+            log_print("Successfully opened ALSA mixer control {}", m_control_name);
+        else
             log_error("Can't init device mixer. Disabling volume control.");
 
         return true;
