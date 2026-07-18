@@ -247,6 +247,12 @@ namespace sendspin
         snd_mixer_selem_get_playback_volume_range(m_elem, &m_vol_min, &m_vol_max);
         m_has_db = snd_mixer_selem_get_playback_dB_range(m_elem, &m_vol_db_min, &m_vol_db_max) == 0;
 
+        if (m_has_db && m_vol_db_min == SND_CTL_TLV_DB_GAIN_MUTE)
+        {
+            // If the min dB value is reported as 'mute', get the first actual usable value for minimum
+            snd_mixer_selem_ask_playback_vol_dB(m_elem, m_vol_min + 1, &m_vol_db_min);
+            snd_mixer_selem_ask_playback_vol_dB(m_elem, m_vol_max, &m_vol_db_max);
+        }
 
         log_print("Configured mixer: [use dB: {}] [range: {}-{}] [range dB: {}-{}]", m_has_db, m_vol_min, m_vol_max, m_vol_db_min, m_vol_db_max);
         return true;
