@@ -1,4 +1,5 @@
 #include "alsa_sink.h"
+#include "log.h"
 
 namespace sendspin
 {
@@ -29,7 +30,7 @@ namespace sendspin
         err = snd_pcm_open(&m_pcm, device_name.c_str(), SND_PCM_STREAM_PLAYBACK, 0);
         if (err < 0)
         {
-            error("Can't open {}, error: {}", device_name, snd_strerror(err));
+            log_error("Can't open {}, error: {}", device_name, snd_strerror(err));
             return false;
         }
 
@@ -48,7 +49,7 @@ namespace sendspin
                 sample_format = SND_PCM_FORMAT_S32_LE;
                 break;
             default:
-                error("PortAudio: unsupported bit depth {}", bits_per_sample);
+                log_error("PortAudio: unsupported bit depth {}", bits_per_sample);
                 return false;
         }
 
@@ -63,7 +64,7 @@ namespace sendspin
 
         if (err < 0)
         {
-            error("Can't set stream parameters: {}", snd_strerror(err));
+            log_error("Can't set stream parameters: {}", snd_strerror(err));
             return false;
         }
 
@@ -82,10 +83,11 @@ namespace sendspin
 
         if (!configure_mixer(control_name))
         {
-            error("Can't init device mixer. Disabling volume control.");
+            log_error("Can't init device mixer. Disabling volume control.");
             return false;
         }
 
+        log_print("Configured audio device");
         return true;
     }
 
@@ -167,7 +169,10 @@ namespace sendspin
     void AlsaAudioSink::set_volume(uint8_t volume)
     {
         if (!m_elem)
+        {
+            log_error("Mixer not configured yet");
             return;
+        }
 
         int err = 0;
 
@@ -178,12 +183,12 @@ namespace sendspin
         }
         else
         {
-            long rawValue = m_vol_min + static_cast<long>((m_vol_max - m_vol_max) * (volume / 100.0));
+            long rawValue = m_vol_min + static_cast<long>((m_vol_max - m_vol_min) * (volume / 100.0));
             err = snd_mixer_selem_set_playback_volume_all(m_elem, rawValue);
         }
 
         if (err < 0)
-            error("Failed setting volume: {} [volume: {}] [use dB: {}]", snd_strerror(err), volume, m_has_db);
+            log_error("Failed setting volume: {} [volume: {}] [use dB: {}]", snd_strerror(err), volume, m_has_db);
     }
 
     void AlsaAudioSink::set_muted(bool muted)
@@ -194,7 +199,7 @@ namespace sendspin
         if (snd_mixer_selem_has_playback_switch(m_elem))
             snd_mixer_selem_set_playback_switch_all(m_elem, muted ? 0 : 1);
         else
-            error("Device does not support mute control");
+            log_error("Device does not support mute control");
     }
 
     bool AlsaAudioSink::configure_mixer(const std::string &control_name)
@@ -204,35 +209,35 @@ namespace sendspin
 
         if (card_name.empty())
         {
-            error("Can't retrieve associated hardware card.");
+            log_error("Can't retrieve associated hardware card.");
             return false;
         }
 
         err = snd_mixer_open(&m_mixer, 0);
         if (err < 0)
         {
-            error("Failed snd_mixer_open: {}", snd_strerror(err));
+            log_error("Failed snd_mixer_open: {}", snd_strerror(err));
             return false;
         }
 
         err = snd_mixer_attach(m_mixer, card_name.c_str());
         if (err < 0)
         {
-            error("Failed snd_mixer_attach: {}", snd_strerror(err));
+            log_error("Failed snd_mixer_attach: {}", snd_strerror(err));
             return false;
         }
 
         err = snd_mixer_selem_register(m_mixer, nullptr, nullptr);
         if (err < 0)
         {
-            error("Failed snd_mixer_selem_register: {}", snd_strerror(err));
+            log_error("Failed snd_mixer_selem_register: {}", snd_strerror(err));
             return false;
         }
 
         err = snd_mixer_load(m_mixer);
         if (err < 0)
         {
-            error("Failed snd_mixer_load: {}", snd_strerror(err));
+            log_error("Failed snd_mixer_load: {}", snd_strerror(err));
             return false;
         }
 
@@ -244,7 +249,7 @@ namespace sendspin
         m_elem = snd_mixer_find_selem(m_mixer, sid);
         if (!m_elem)
         {
-            error("Can't find mixer element {}", control_name);
+            log_error("Can't find mixer element {}", control_name);
             return false;
         }
 
@@ -252,6 +257,8 @@ namespace sendspin
         snd_mixer_selem_get_playback_volume_range(m_elem, &m_vol_min, &m_vol_max);
         m_has_db = snd_mixer_selem_get_playback_dB_range(m_elem, &m_vol_db_min, &m_vol_db_max) == 0;
 
+
+        log_print("Configured mixer: [use dB: {}] [range: {}-{}] [range dB: {}-{}]", m_has_db, m_vol_min, m_vol_max, m_vol_db_min, m_vol_db_max);
         return true;
     }
 
@@ -263,14 +270,14 @@ namespace sendspin
         int err = snd_pcm_info(m_pcm, info);
         if (err < 0)
         {
-            error("snd_pcm_info failed: {}", std::string(snd_strerror(err)));
+            log_error("snd_pcm_info failed: {}", std::string(snd_strerror(err)));
             return {};
         }
 
         int card_index = snd_pcm_info_get_card(info);
         if (card_index < 0)
         {
-            error("PCM device is not associated with a hardware card (likely a pure software/virtual device)");
+            log_error("PCM device is not associated with a hardware card (likely a pure software/virtual device)");
             return {};
         }
 

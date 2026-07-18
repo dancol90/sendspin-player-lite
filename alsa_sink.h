@@ -35,14 +35,6 @@ public:
     void set_muted(bool muted);
 
 private:
-
-    template<typename... Args>
-    void
-    error(std::format_string<Args...> fmt, Args&&... args) const
-    {
-        std::cerr << std::format(fmt, std::forward<Args>(args)...) << std::endl;
-    }
-
     bool configure_mixer(const std::string & control_name);
 
     std::string get_card_name() const;

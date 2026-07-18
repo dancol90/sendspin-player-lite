@@ -34,6 +34,7 @@ add_executable(sendspin-player-lite
     alsa_sink.cpp
     player_handler.cpp
     player_handler.h
+        log.h
 )
 
 target_compile_features(sendspin-player-lite PRIVATE cxx_std_20)
