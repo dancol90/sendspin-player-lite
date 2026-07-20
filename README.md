@@ -33,8 +33,19 @@ Install the following before building:
 On Debian or Ubuntu, the system requirements can be installed with:
 
 ```sh
-sudo apt update
 sudo apt install build-essential cmake git libasound2-dev
+```
+
+On Alpine Linux:
+
+```sh
+sudo apk add build-base cmake git alsa-lib-dev
+```
+
+The runtime image only needs the ALSA library:
+
+```sh
+sudo apk add alsa-lib
 ```
 
 CMake will automatically downloads these dependencies during configuration:
