@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+
+name="sendspin-player"
+
+command="/usr/local/bin/sendspin-player-lite"
+command_args="--name 'Zona Giorno' --device hw:0,0 --mixer Digital"
+
+supervisor="supervise-daemon"
+
+output_log="/var/log/sendspin.log"
+
+respawn_delay=5
+respawn_max=0
+
+depend() {
+    need net
+}
+
