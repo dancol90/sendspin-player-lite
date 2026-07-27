@@ -25,7 +25,7 @@ the Sendspin client, player, and metadata functionality.
 The project targets only Linux because it uses ALSA for audio output.
 Install the following before building:
 
-- A modern C++20 compiler such as GCC 13+ or a recent Clang/libc++ toolchain
+- A modern C++20 compiler such as GCC 13+
 - CMake 3.12 or newer
 - Git
 - ALSA development headers and libraries
