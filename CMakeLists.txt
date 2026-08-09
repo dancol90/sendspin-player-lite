@@ -18,7 +18,7 @@ FetchContent_MakeAvailable(mdns_cpp)
 FetchContent_Declare(
     sendspin-cpp
     GIT_REPOSITORY https://github.com/Sendspin/sendspin-cpp.git
-    GIT_TAG        v0.6.1
+    GIT_TAG        v0.7.0
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(sendspin-cpp)

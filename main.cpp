@@ -58,7 +58,6 @@ int main(int argc, char* argv[])
 
     // Configure the client
     SendspinClientConfig config;
-    config.client_id = "sendspin-player-lite";
     config.name = friendly_name;
     config.product_name = "sendspin-player-lite";
     config.manufacturer = "sendspin-cpp";
