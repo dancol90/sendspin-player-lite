@@ -14,7 +14,6 @@
 using namespace sendspin;
 using namespace std::literals;
 
-static constexpr uint16_t DEFAULT_SENDSPIN_PORT = 8928U;
 static const char* SENDSPIN_PATH = "/sendspin";
 
 static std::atomic<bool> running{true};
@@ -33,7 +32,7 @@ int main(int argc, char* argv[])
     // Parse command line options
     LogLevel log_level = LogLevel::INFO;
     std::string friendly_name = "Sendspin Player Lite";
-    uint16_t server_port = DEFAULT_SENDSPIN_PORT;
+    uint16_t server_port = 0;
     std::string output_device = "default";
     std::string mixer_control = "";
 
@@ -43,7 +42,7 @@ int main(int argc, char* argv[])
         ->default_val(friendly_name);
 
     app.add_option("-p,--port", server_port, "Port to open for receiving connections from MA")
-        ->default_val(DEFAULT_SENDSPIN_PORT);
+        ->default_val(SendspinClientConfig::DEFAULT_SERVER_PORT);
 
     app.add_option("-d,--device", output_device, "ALSA output device name")
         ->default_val(output_device);
@@ -62,7 +61,7 @@ int main(int argc, char* argv[])
     config.product_name = "sendspin-player-lite";
     config.manufacturer = "sendspin-cpp";
     config.software_version = "0.1.0";
-    //config.server_port = server_port;
+    config.server_port = server_port;
 
     SendspinClient client(std::move(config));
 
