@@ -109,7 +109,8 @@ int main(int argc, char* argv[])
     mdns_cpp::Logger::setLoggerSink([](const std::string& log_msg) {});
     mdns_cpp::mDNS mdns;
     mdns.setServicePort(server_port);
-    mdns.setServiceName(std::format("{}._sendspin._tcp.local", friendly_name));
+    mdns.setServiceHostname(friendly_name);
+    mdns.setServiceName("_sendspin._tcp.local");
     mdns.setServiceTxtRecord({
         { "path", SENDSPIN_PATH },
         { "name", friendly_name }
